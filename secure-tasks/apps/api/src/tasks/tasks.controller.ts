@@ -96,13 +96,15 @@ export class TasksController {
       ? inScopeOrgIds.filter((id) => id === query.orgId)
       : inScopeOrgIds;
 
-    return this.tasks.listFiltered(user, {
-      orgIds: targetOrgIds,
-      status: query.status,
-      q: (query.q ?? '').trim() || undefined,
-      skip: query.skip ?? 0,
-      take: query.take ?? 50,
-    });
+      return this.tasks.listFiltered(user, {
+        orgIds: targetOrgIds,
+        status: query.status,
+        q: (query.q ?? '').trim() || undefined,
+        skip: query.skip ?? 0,
+        take: query.take ?? 50,
+        sortBy: query.sortBy ?? 'createdAt',
+        sortDir: query.sortDir ?? 'DESC',
+      });      
   }
 
   @Post()

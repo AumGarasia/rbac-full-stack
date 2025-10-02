@@ -25,8 +25,8 @@ import { OrgService, Organization } from '../../services/org.service';
     </header>
 
     <main class="p-4 space-y-4">
-      <!-- Filter row -->
-      <div class="flex flex-wrap items-end gap-2">
+      <!-- Filter / Sort row -->
+      <div class="flex flex-wrap items-end gap-3">
         <div class="min-w-[220px]">
           <label class="text-sm text-gray-600">Filter by Organization</label>
           <select
@@ -38,6 +38,34 @@ import { OrgService, Organization } from '../../services/org.service';
             <option *ngFor="let o of orgs" [value]="o.id">{{ o.name }}</option>
           </select>
         </div>
+
+        <div class="min-w-[200px]">
+          <label class="text-sm text-gray-600">Sort by</label>
+          <select
+            class="border rounded-xl px-3 py-2"
+            [(ngModel)]="sortBy"
+            name="sortBy"
+            (ngModelChange)="applySort()">
+            <option value="createdAt">Created time</option>
+            <option value="updatedAt">Updated time</option>
+            <option value="title">Title</option>
+            <option value="status">Status</option>
+            <option value="category">Category</option>
+          </select>
+        </div>
+
+        <div class="min-w-[120px]">
+          <label class="text-sm text-gray-600">Direction</label>
+          <select
+            class="border rounded-xl px-3 py-2"
+            [(ngModel)]="sortDir"
+            name="sortDir"
+            (ngModelChange)="applySort()">
+            <option value="DESC">Desc</option>
+            <option value="ASC">Asc</option>
+          </select>
+        </div>
+
         <span *ngIf="store.loading()" class="text-sm text-gray-500">Loading…</span>
         <span *ngIf="store.error()" class="text-sm text-red-600">{{ store.error() }}</span>
       </div>
@@ -159,6 +187,10 @@ export class TasksComponent implements OnInit {
   selectedOrgId = '';                 // for CREATE (Owner/Admin)
   filterOrgId = signal<string>('');   // for FILTER (any role)
 
+  // sorting (server-side)
+  sortBy: 'createdAt'|'updatedAt'|'title'|'status'|'category' = 'createdAt';
+  sortDir: 'ASC'|'DESC' = 'DESC';
+
   ngOnInit() {
     this.refresh(); // loads current page with current filters
     this.orgApi.list().subscribe({
@@ -169,8 +201,11 @@ export class TasksComponent implements OnInit {
 
   onFilterChange(nextId: string) {
     this.filterOrgId.set(nextId ?? '');
-    // server-side filter via store
     this.store.setFilter({ orgId: this.filterOrgId() || undefined });
+  }
+
+  applySort() {
+    this.store.setSort(this.sortBy, this.sortDir);
   }
 
   canEdit() {

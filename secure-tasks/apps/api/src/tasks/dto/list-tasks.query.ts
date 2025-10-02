@@ -15,6 +15,14 @@ export class ListTasksQuery {
   @IsOptional() @IsString()
   q?: string;
 
+  @ApiPropertyOptional({ enum: ['createdAt','updatedAt','title','status','category'], default: 'createdAt' })
+  @IsOptional() @IsIn(['createdAt','updatedAt','title','status','category'])
+  sortBy?: 'createdAt'|'updatedAt'|'title'|'status'|'category';
+
+  @ApiPropertyOptional({ enum: ['ASC','DESC'], default: 'DESC' })
+  @IsOptional() @IsIn(['ASC','DESC'])
+  sortDir?: 'ASC'|'DESC';
+
   @ApiPropertyOptional({ default: 0 })
   @IsOptional() @Type(() => Number) @IsInt() @Min(0)
   skip?: number;

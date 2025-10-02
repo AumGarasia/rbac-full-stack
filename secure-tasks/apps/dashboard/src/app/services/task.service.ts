@@ -10,13 +10,18 @@ export type TaskListResponse = { items: TaskDTO[]; total: number; skip: number; 
 export class TaskService {
   constructor(private http: HttpClient) {}
 
-  list(opts: { orgId?: string; status?: string; q?: string; skip?: number; take?: number }): Observable<TaskListResponse> {
+  list(opts: {
+    orgId?: string; status?: string; q?: string;
+    skip?: number; take?: number;
+    sortBy?: 'createdAt'|'updatedAt'|'title'|'status'|'category';
+    sortDir?: 'ASC'|'DESC';
+  }): Observable<TaskListResponse> {
     let params = new HttpParams();
     for (const [k, v] of Object.entries(opts)) {
       if (v !== undefined && v !== null && v !== '') params = params.set(k, String(v));
     }
     return this.http.get<TaskListResponse>(`${environment.apiBase}/tasks`, { params });
-  }
+  }  
 
   create(body: Partial<TaskDTO> & { orgId?: string }): Observable<TaskDTO> {
     return this.http.post<TaskDTO>(`${environment.apiBase}/tasks`, body);

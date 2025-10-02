@@ -138,7 +138,15 @@ export class TasksService {
 
   async listFiltered(
     _user: any,
-    q: { orgIds: string[]; status?: 'todo'|'in-progress'|'done'; q?: string; skip?: number; take?: number }
+    q: {
+      orgIds: string[];
+      status?: 'todo'|'in-progress'|'done';
+      q?: string;
+      skip?: number;
+      take?: number;
+      sortBy?: 'createdAt'|'updatedAt'|'title'|'status'|'category';
+      sortDir?: 'ASC'|'DESC';
+    }
   ) {
     const where: FindOptionsWhere<Task>[] = [];
     const base: FindOptionsWhere<Task> = {};
@@ -148,8 +156,7 @@ export class TasksService {
       const clause: FindOptionsWhere<Task> = { ...base, org: { id: orgId } as any };
       if (q.q) {
         where.push({ ...clause, title: Like(`%${q.q}%`) });
-        // category is typed as 'Work' | 'Personal' | null; use any to appease TS when using Like()
-        where.push({ ...clause, category: Like(`%${q.q}%`) as any });
+        where.push({ ...clause, category: (Like(`%${q.q}%`) as any) });
       } else {
         where.push(clause);
       }
@@ -157,16 +164,17 @@ export class TasksService {
   
     const take = Math.min(q.take ?? 50, 200);
     const skip = q.skip ?? 0;
+    const sortBy = q.sortBy ?? 'createdAt';
+    const sortDir = q.sortDir ?? 'DESC';
   
     const [items, total] = await this.repo.findAndCount({
       where,
-      // owner is eager in the entity; keep only org here to satisfy typings
-      relations: { org: true },
-      order: { createdAt: 'DESC' },
+      relations: { org: true }, // owner eager via entity
+      order: { [sortBy]: sortDir },
       take,
       skip,
     });
   
     return { items, total, skip, take };
   }
-}
+}  
