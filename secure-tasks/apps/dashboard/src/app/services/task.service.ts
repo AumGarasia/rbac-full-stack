@@ -11,7 +11,7 @@ export class TaskService {
     return this.http.get<TaskDTO[]>(`${environment.apiBase}/tasks`);
   }
 
-  create(body: Partial<TaskDTO>) {
+  create(body: Partial<TaskDTO> & { orgId?: string }) {
     return this.http.post<TaskDTO>(`${environment.apiBase}/tasks`, body);
   }
 

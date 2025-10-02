@@ -23,8 +23,10 @@ export class TaskStore {
     });
   }
 
-  createMinimal(title: string, category?: 'Work'|'Personal') {
-    this.api.create({ title, category, status: 'todo' as const }).subscribe({
+  createMinimal(title: string, category?: 'Work'|'Personal', orgId?: string) {
+    const body: any = { title, category, status: 'todo' as const };
+    if (orgId) body.orgId = orgId;
+    this.api.create(body).subscribe({
       next: (t) => this.tasks.set([t, ...this.tasks()]),
       error: (e) => this.error.set(e?.error?.message ?? 'Create failed'),
     });

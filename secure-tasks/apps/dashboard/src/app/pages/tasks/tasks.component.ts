@@ -6,6 +6,7 @@ import { TaskStore } from '../../stores/task.store';
 import { AuthService } from '../../services/auth.service';
 import type { TaskDTO } from '@secure-tasks/data';
 import { Router } from '@angular/router';
+import { OrgService, Organization } from '../../services/org.service';
 
 @Component({
   standalone: true,
@@ -35,6 +36,15 @@ import { Router } from '@angular/router';
             <option>Personal</option>
           </select>
         </div>
+
+        <div *ngIf="canChooseOrg()" class="min-w-[220px]">
+          <label class="text-sm text-gray-600">Organization</label>
+          <select class="border rounded-xl px-3 py-2" [(ngModel)]="selectedOrgId" name="orgId">
+            <option value="">(my org)</option>
+            <option *ngFor="let o of orgs" [value]="o.id">{{ o.name }}</option>
+          </select>
+        </div>
+
         <button class="rounded-2xl px-4 py-2 bg-black text-white">Add</button>
         <span *ngIf="store.loading()" class="text-sm text-gray-500">Loading…</span>
         <span *ngIf="store.error()" class="text-sm text-red-600">{{ store.error() }}</span>
@@ -84,27 +94,44 @@ import { Router } from '@angular/router';
   </div>
   `,
 })
+
 export class TasksComponent implements OnInit {
   store = inject(TaskStore);
-  private auth = inject(AuthService);
+  auth = inject(AuthService);
   private router = inject(Router);
+  private orgApi = inject(OrgService);
+
+  orgs: Organization[] = [];
+  title = '';
+  category: 'Work' | 'Personal' | '' = '';
+  selectedOrgId: string = '';
 
   todo = this.store.todo;
   inProgress = this.store.inProgress;
   done = this.store.done;
 
-  title = '';
-  category: 'Work' | 'Personal' | '' = '';
+  ngOnInit() {
+    this.refresh();
+    if (this.canChooseOrg()) {
+      this.orgApi.list().subscribe({
+        next: (xs: Organization[]) => { this.orgs = xs; },
+        error: (_e: unknown) => { /* optional: surface error */ }
+      });
+    }
+  }
 
-  ngOnInit() { this.refresh(); }
+  canChooseOrg() {
+    const r = this.auth.role();
+    return r === 'Owner' || r === 'Admin';
+  }
 
   refresh() { this.store.refresh(); }
 
   create() {
     if (!this.title.trim()) return;
-    this.store.createMinimal(this.title.trim(), this.category || undefined);
-    this.title = '';
-    this.category = '';
+    const orgId = this.selectedOrgId || undefined; // empty -> backend uses my org
+    this.store.createMinimal(this.title.trim(), this.category || undefined, orgId);
+    this.title = ''; this.category = ''; /* keep selectedOrgId */
   }
 
   remove(t: TaskDTO) {
