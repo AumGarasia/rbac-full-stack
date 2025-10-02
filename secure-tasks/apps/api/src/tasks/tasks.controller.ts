@@ -1,4 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { CreateTaskDto } from './create-task.dto';
+import { UpdateTaskDto } from './update-task.dto';
 import { TasksService } from './tasks.service';
 import { JwtAuthGuard } from '../auth/jwt.guard';
 import { Roles } from '@secure-tasks/auth';
@@ -17,23 +19,16 @@ export class TasksController {
         return this.tasks.list(user);
     }
 
-    // DEBUG: quick ping to confirm route is mounted, guard-protected
-    @Get('ping')
-    @Roles('Viewer')
-    ping(@CurrentUser() user: any) {
-        return { ok: true, who: user?.username ?? 'unknown' };
-    }
-
     @Post()
     @Roles('Admin')     // Admin/Owner can create tasks
-    create(@CurrentUser() user: any, @Body() dto: any)
+    create(@CurrentUser() user: any, @Body() dto: CreateTaskDto)
     {
         return this.tasks.create(user, dto);
     }
 
     @Put(':id')
     @Roles('Admin')     // Admin/Owner can update tasks
-    update(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: any)
+    update(@CurrentUser() user: any, @Param('id') id: string, @Body() dto: UpdateTaskDto)
     {
         return this.tasks.update(user, id, dto);
     }
