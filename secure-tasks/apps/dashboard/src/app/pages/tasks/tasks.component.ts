@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, computed } from '@angular/core';
+import { Component, OnInit, inject, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CdkDropListGroup, CdkDropList, CdkDragDrop, CdkDrag } from '@angular/cdk/drag-drop';
@@ -125,12 +125,12 @@ export class TasksComponent implements OnInit {
 
   orgs: Organization[] = [];
   selectedOrgId = '';   // for CREATE (Owner/Admin)
-  filterOrgId = '';     // for FILTER (any role)
+  filterOrgId = signal<string>('');     // for FILTER (any role)
 
   // FE-only filtering using normalized _orgId prepared by the store
   private filtered = computed<TaskDTO[]>(() => {
     const all = this.store.tasks() as any[];
-    const f = this.filterOrgId;
+    const f = this.filterOrgId();
     if (!f) return all as TaskDTO[];
     return all.filter(t => t?._orgId === f) as TaskDTO[];
   });
@@ -148,9 +148,7 @@ export class TasksComponent implements OnInit {
   }
 
   onFilterChange(nextId: string) {
-    console.log("Triggered change");
-    this.filterOrgId = nextId ?? '';
-    console.log("Change made.")
+    this.filterOrgId.set(nextId ?? '');
     // No extra fetch: lists recompute off store.tasks()
   }
 
