@@ -1,2 +1,6 @@
 autoInstallPeers: true
+
+onlyBuiltDependencies:
+  - sqlite3
+
 strictPeerDependencies: false
