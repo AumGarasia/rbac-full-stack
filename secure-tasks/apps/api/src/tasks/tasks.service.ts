@@ -63,13 +63,19 @@ export class TasksService {
       org:   { id: targetOrgId } as any,
     });
     const saved = await this.repo.save(task);
+    await this.audit.log({
+      userId: user.userId,
+      action: 'CREATE_TASK',
+      resourceType: 'Task',
+      resourceId: saved.id,
+      metadata: { title: saved.title, orgId: saved.org?.id ?? saved['orgId'] },
+    });
 
     const withOrg = await this.repo.findOne({
       where: { id: saved.id },
       relations: ['org'],
     });
 
-    this.audit.log({ actor: user.userId, action: 'CREATE_TASK', details: { id: saved.id, title: saved.title } });
     return withOrg!;
   }
 
@@ -91,7 +97,15 @@ export class TasksService {
       relations: ['org'],
     });
   
-    this.audit.log({ actor: user.userId, action: 'UPDATE_TASK', details: { id: saved.id, status: withOrg!.status } });
+    await this.repo.update({ id }, { status: dto.status });
+    await this.audit.log({
+      userId: user.userId,
+      action: 'UPDATE_TASK',
+      resourceType: 'Task',
+      resourceId: id,
+      metadata: { status: dto.status },
+    });
+    
     return withOrg!;
   }
 
@@ -102,7 +116,14 @@ export class TasksService {
     const allowed = await this.orgIdsFor(user);
     if (!allowed.includes(task.org.id)) throw new ForbiddenException('Org not in scope');
     await this.repo.remove(task);
-    this.audit.log({ actor: user.userId, action: 'DELETE_TASK', details: { id } });
+    
+    await this.repo.delete({ id });
+    await this.audit.log({
+      userId: user.userId,
+      action: 'DELETE_TASK',
+      resourceType: 'Task',
+      resourceId: id,
+    });
     return { ok: true };
   }
 }
