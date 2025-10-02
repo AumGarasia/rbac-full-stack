@@ -1,6 +1,7 @@
 autoInstallPeers: true
 
 onlyBuiltDependencies:
+  - '@scarf/scarf'
   - sqlite3
 
 strictPeerDependencies: false
