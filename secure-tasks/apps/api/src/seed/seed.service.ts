@@ -12,7 +12,7 @@ export class SeedService implements OnModuleInit{
         const root = await this.orgs.ensure('ACME Corp', null);
         const child = await this.orgs.ensure('ACME Subsidiary', root);
 
-        await this.users.createUser('owner', 'Owner@123', 'Owner', root);
+        await this.users.createUser('Owner', 'Owner@123', 'Owner', root);
         await this.users.createUser('Admin', 'Admin@123', 'Admin', root);
         await this.users.createUser('Viewer', 'Viewer@123', 'Viewer', child);
 

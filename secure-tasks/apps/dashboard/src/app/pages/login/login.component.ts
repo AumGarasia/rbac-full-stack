@@ -24,7 +24,7 @@ import { AuthService } from '../../services/auth.service';
         {{ submitting() ? 'Signing in…' : 'Sign in' }}
       </button>
       <p *ngIf="error()" class="text-red-600 text-sm">{{ error() }}</p>
-      <p class="text-xs text-gray-500">Tip: owner/owner123, admin/admin123, viewer/viewer123</p>
+      <p class="text-xs text-gray-500">Tip: Owner/Owner@123, Admin/Admin@123, Viewer/Viewer@123</p>
     </form>
   </div>
   `,
