@@ -1,35 +1,48 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
 
-function decodeJwt(token: string | null): any | null {
-  if (!token) return null;
-  const [, payload] = token.split('.');
-  if (!payload) return null;
-  const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
-  try { return JSON.parse(json); } catch { return null; }
-}
-
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  token = signal<string | null>(localStorage.getItem('jwt'));
-  claims = computed(() => decodeJwt(this.token()));
-  role = computed<('Owner' | 'Admin' | 'Viewer') | null>(() => this.claims()?.role || null);
-  orgId = computed<string | null>(() => this.claims()?.orgId ?? null);
+  private tokenKey = 'secure_tasks_token';
+  private roleSig = signal<'Owner'|'Admin'|'Viewer'|'Unknown'>('Unknown');
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) {
+    const t = this.getToken();
+    if (t) this.roleSig.set(this.decodeRole(t) ?? 'Unknown');
+  }
 
   login(username: string, password: string) {
     return this.http.post<{ access_token: string }>(`${environment.apiBase}/auth/login`, { username, password });
   }
 
-  setToken(jwt: string) {
-    localStorage.setItem('jwt', jwt);
-    this.token.set(jwt);
+  refresh() {
+    return this.http.post<{ access_token: string }>(`${environment.apiBase}/auth/refresh`, {});
+  }
+
+  setToken(token: string) {
+    localStorage.setItem(this.tokenKey, token);
+    this.roleSig.set(this.decodeRole(token) ?? 'Unknown');
+  }
+
+  getToken(): string | null {
+    return localStorage.getItem(this.tokenKey);
   }
 
   logout() {
-    localStorage.removeItem('jwt');
-    this.token.set(null);
+    localStorage.removeItem(this.tokenKey);
+    this.roleSig.set('Unknown');
+  }
+
+  role() {
+    return this.roleSig();
+  }
+
+  private decodeRole(jwt: string): 'Owner'|'Admin'|'Viewer'|null {
+    try {
+      const [, payload] = jwt.split('.');
+      const p = JSON.parse(atob(payload));
+      return p?.role ?? null;
+    } catch { return null; }
   }
 }

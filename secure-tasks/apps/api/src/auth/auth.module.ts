@@ -18,7 +18,7 @@ import { AuditModule } from '../audit/audit.module';
       inject: [ConfigService],
       useFactory: (cfg: ConfigService) => ({
         secret: cfg.get<string>('JWT_SECRET'),
-        signOptions: { expiresIn: '1h' },
+        signOptions: { expiresIn: '15s' },
       }),
     }),
   ],

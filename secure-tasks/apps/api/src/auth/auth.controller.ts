@@ -4,6 +4,7 @@ import { JwtAuthGuard } from './jwt.guard';
 import { LoginDto, LoginResponseDto } from './dto/login.dto';
 import { ApiTags, ApiOkResponse, ApiBearerAuth, getSchemaPath, ApiCreatedResponse } from '@nestjs/swagger';
 import { UserDto } from '../common/dto/user.dto';
+import { CurrentUser } from '../common/common-user.decorator';
 
 @Controller('auth')
 @ApiTags('auth')
@@ -32,5 +33,15 @@ export class AuthController {
   {
     // { userId, username, role, orgId } from JWT claims
     return req.user;
+  }
+
+  @Post('refresh')
+  @ApiBearerAuth('bearer')
+  @UseGuards(JwtAuthGuard)
+  @ApiOkResponse({ type: LoginResponseDto })
+  refresh(@CurrentUser() user: any) {
+    // JwtStrategy typically sets req.user = { id/sub, username, role, orgId }
+    const id = user.id ?? user.sub ?? user.userId;
+    return this.auth.sign({ id, username: user.username, role: user.role, org: { id: user.orgId } });
   }
 }
