@@ -2,7 +2,7 @@ import { Body, Controller, Get, Post, UseGuards, Req } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt.guard';
 import { LoginDto, LoginResponseDto } from './dto/login.dto';
-import { ApiTags, ApiOkResponse, ApiBearerAuth, getSchemaPath } from '@nestjs/swagger';
+import { ApiTags, ApiOkResponse, ApiBearerAuth, getSchemaPath, ApiCreatedResponse } from '@nestjs/swagger';
 import { UserDto } from '../common/dto/user.dto';
 
 @Controller('auth')
@@ -11,7 +11,7 @@ export class AuthController {
   constructor(private auth: AuthService) {}
 
   @Post('login')
-  @ApiOkResponse({
+  @ApiCreatedResponse({
     type: LoginResponseDto,
     schema: {
       example: { access_token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' },

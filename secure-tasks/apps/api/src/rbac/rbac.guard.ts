@@ -1,4 +1,4 @@
-import { CanActivate, ExecutionContext, Injectable, ForbiddenException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ROLES_KEY, Role } from '@secure-tasks/auth';
 
@@ -17,7 +17,9 @@ export class RolesGuard implements CanActivate {
     if (!required || required.length === 0) return true;
 
     const req = ctx.switchToHttp().getRequest();
-    const user = req.user as { role: Role };
+    const user = req.user;
+    if (!user) throw new UnauthorizedException('Missing user');
+
     const ok = required.some((need) => dominates(user.role, need));
     if (!ok) throw new ForbiddenException('Insufficient role');
     return true;

@@ -1,9 +1,19 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { IsString, MinLength } from 'class-validator';
 
 export class LoginDto {
-  @ApiProperty() username!: string;
-  @ApiProperty() password!: string;
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  username!: string;
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  password!: string;
 }
+
 export class LoginResponseDto {
-  @ApiProperty() access_token!: string;
+  @ApiProperty()
+  access_token!: string;
 }
