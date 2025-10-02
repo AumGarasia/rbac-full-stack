@@ -9,8 +9,9 @@ import { inject } from '@angular/core';
 import { Observable, throwError } from 'rxjs';
 import { catchError, finalize, map, shareReplay, switchMap, tap } from 'rxjs/operators';
 import { AuthService } from './auth.service';
+import { Router } from '@angular/router';
+import { ToastService } from './toast.service';
 
-// Shared refresh observable so multiple 401s piggy-back on one refresh call
 let refreshInFlight$: Observable<string> | null = null;
 
 function ensureRefresh$(auth: AuthService): Observable<string> {
@@ -18,12 +19,8 @@ function ensureRefresh$(auth: AuthService): Observable<string> {
     refreshInFlight$ = auth.refresh().pipe(
       tap(({ access_token }) => auth.setToken(access_token)),
       map(({ access_token }) => access_token),
-      // Make it multicasted for concurrent subscribers, and cache the single result
       shareReplay(1),
-      // Always clear reference when done so a future refresh can start
-      finalize(() => {
-        refreshInFlight$ = null;
-      })
+      finalize(() => { refreshInFlight$ = null; })
     );
   }
   return refreshInFlight$;
@@ -34,11 +31,10 @@ export const httpAuthInterceptor: HttpInterceptorFn = (
   next: HttpHandlerFn
 ): Observable<HttpEvent<unknown>> => {
   const auth = inject(AuthService);
+  const router = inject(Router);
+  const toast = inject(ToastService);
 
-  const isAuthCall =
-    req.url.includes('/auth/login') || req.url.includes('/auth/refresh');
-
-  // Attach bearer token if present
+  const isAuthCall = req.url.includes('/auth/login') || req.url.includes('/auth/refresh');
   const withBearer = (r: HttpRequest<unknown>) => {
     const tok = auth.getToken();
     return tok ? r.clone({ setHeaders: { Authorization: `Bearer ${tok}` } }) : r;
@@ -47,18 +43,20 @@ export const httpAuthInterceptor: HttpInterceptorFn = (
   return next(withBearer(req)).pipe(
     catchError((err: unknown) => {
       const httpErr = err as HttpErrorResponse;
-
-      // If it's not a 401, or it's the login/refresh call itself, just bubble up
       if (!(httpErr instanceof HttpErrorResponse) || httpErr.status !== 401 || isAuthCall) {
         return throwError(() => err);
       }
 
-      // Attempt one silent refresh, then retry the original request
+      // → attempt silent refresh, then retry original request
       return ensureRefresh$(auth).pipe(
         switchMap(() => next(withBearer(req))),
-        // If refresh or retry fails, log out and surface error
         catchError((e) => {
+          // Hard-expiry path: refresh failed (or retry failed)
           auth.logout();
+          toast.error('Session expired. Please sign in again.');
+          // Avoid navigation loops if already on /login
+          const url = router.url || '';
+          if (!url.startsWith('/login')) router.navigate(['/login']);
           return throwError(() => e);
         })
       );
