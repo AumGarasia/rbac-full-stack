@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, computed, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CdkDropListGroup, CdkDropList, CdkDragDrop, CdkDrag } from '@angular/cdk/drag-drop';
@@ -76,12 +76,12 @@ import { OrgService, Organization } from '../../services/org.service';
           <h2 class="font-semibold mb-2">To do</h2>
           <div
             cdkDropList
-            [cdkDropListData]="todo()"
+            [cdkDropListData]="store.todo()"
             [cdkDropListDisabled]="!canEdit()"
             (cdkDropListDropped)="drop($event, 'todo')"
             class="min-h-[200px] space-y-2">
             <div
-              *ngFor="let t of todo(); trackBy: track"
+              *ngFor="let t of store.todo(); trackBy: track"
               cdkDrag
               [cdkDragDisabled]="!canEdit()"
               class="p-3 border rounded-xl flex items-start justify-between hover:bg-gray-50">
@@ -99,12 +99,12 @@ import { OrgService, Organization } from '../../services/org.service';
           <h2 class="font-semibold mb-2">In progress</h2>
           <div
             cdkDropList
-            [cdkDropListData]="inProgress()"
+            [cdkDropListData]="store.inProgress()"
             [cdkDropListDisabled]="!canEdit()"
             (cdkDropListDropped)="drop($event, 'in-progress')"
             class="min-h-[200px] space-y-2">
             <div
-              *ngFor="let t of inProgress(); trackBy: track"
+              *ngFor="let t of store.inProgress(); trackBy: track"
               cdkDrag
               [cdkDragDisabled]="!canEdit()"
               class="p-3 border rounded-xl flex items-start justify-between hover:bg-gray-50">
@@ -122,12 +122,12 @@ import { OrgService, Organization } from '../../services/org.service';
           <h2 class="font-semibold mb-2">Done</h2>
           <div
             cdkDropList
-            [cdkDropListData]="done()"
+            [cdkDropListData]="store.done()"
             [cdkDropListDisabled]="!canEdit()"
             (cdkDropListDropped)="drop($event, 'done')"
             class="min-h-[200px] space-y-2">
             <div
-              *ngFor="let t of done(); trackBy: track"
+              *ngFor="let t of store.done(); trackBy: track"
               cdkDrag
               [cdkDragDisabled]="!canEdit()"
               class="p-3 border rounded-xl flex items-start justify-between hover:bg-gray-50">
@@ -159,20 +159,8 @@ export class TasksComponent implements OnInit {
   selectedOrgId = '';                 // for CREATE (Owner/Admin)
   filterOrgId = signal<string>('');   // for FILTER (any role)
 
-  // FE-only filtering using normalized _orgId prepared by the store
-  private filtered = computed<TaskDTO[]>(() => {
-    const all = this.store.tasks() as any[];
-    const f = this.filterOrgId();
-    if (!f) return all as TaskDTO[];
-    return all.filter((t) => t?._orgId === f) as TaskDTO[];
-  });
-
-  todo = computed(() => this.filtered().filter((t) => t.status === 'todo'));
-  inProgress = computed(() => this.filtered().filter((t) => t.status === 'in-progress'));
-  done = computed(() => this.filtered().filter((t) => t.status === 'done'));
-
   ngOnInit() {
-    this.refresh(); // fetch all
+    this.refresh(); // loads current page with current filters
     this.orgApi.list().subscribe({
       next: (xs: Organization[]) => { this.orgs = xs; },
       error: () => {}
@@ -181,6 +169,8 @@ export class TasksComponent implements OnInit {
 
   onFilterChange(nextId: string) {
     this.filterOrgId.set(nextId ?? '');
+    // server-side filter via store
+    this.store.setFilter({ orgId: this.filterOrgId() || undefined });
   }
 
   canEdit() {
@@ -206,6 +196,7 @@ export class TasksComponent implements OnInit {
 
   drop(ev: CdkDragDrop<TaskDTO[]>, status: 'todo'|'in-progress'|'done') {
     if (!this.canEdit()) return;
+    // We don't reorder arrays locally; just persist the status change.
     const fromList = ev.previousContainer.data as TaskDTO[];
     const task = fromList?.[ev.previousIndex];
     if (task && task.status !== status) this.store.setStatus(task.id, status);

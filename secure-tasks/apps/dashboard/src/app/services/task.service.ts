@@ -4,13 +4,18 @@ import { environment } from '../../environments/environment';
 import type { TaskDTO } from '@secure-tasks/data';
 import { Observable } from 'rxjs';
 
+export type TaskListResponse = { items: TaskDTO[]; total: number; skip: number; take: number; };
+
 @Injectable({ providedIn: 'root' })
 export class TaskService {
   constructor(private http: HttpClient) {}
 
-  list(orgId?: string) {
-    const params = orgId ? new HttpParams({ fromObject: { orgId } }) : undefined;
-    return this.http.get<TaskDTO[]>(`${environment.apiBase}/tasks`, { params });
+  list(opts: { orgId?: string; status?: string; q?: string; skip?: number; take?: number }): Observable<TaskListResponse> {
+    let params = new HttpParams();
+    for (const [k, v] of Object.entries(opts)) {
+      if (v !== undefined && v !== null && v !== '') params = params.set(k, String(v));
+    }
+    return this.http.get<TaskListResponse>(`${environment.apiBase}/tasks`, { params });
   }
 
   create(body: Partial<TaskDTO> & { orgId?: string }): Observable<TaskDTO> {

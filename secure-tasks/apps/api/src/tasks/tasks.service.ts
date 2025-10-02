@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, In } from 'typeorm';
+import { Repository, In, FindOptionsWhere, Like } from 'typeorm';
 import { Task } from './task.entity';
 import { OrgsService } from '../orgs/orgs.service';
 import { UsersService } from '../users/users.service';
@@ -23,25 +23,32 @@ export class TasksService {
 
   async list(user: { orgId: string; role: Role }, orgId?: string) {
     const ids = await this.orgIdsFor(user);
-  
+
     const where = orgId
       ? (() => {
           if (!ids.includes(orgId)) throw new ForbiddenException('Org not in scope');
           return { org: { id: orgId } };
         })()
       : { org: { id: In(ids) } };
-  
+
     return this.repo.find({
       where,
       order: { createdAt: 'DESC' },
-      relations: ['org'],
+      relations: ['org'], // safe even if org is eager; explicit is fine
     });
   }
 
   async create(
     user: { userId: string; orgId: string; role: Role; username?: string },
-    dto: { title: string; description?: string; status?: 'todo'|'in-progress'|'done'; category?: 'Work'|'Personal'; orgId?: string; ownerUsername?: string },
-    ) {
+    dto: {
+      title: string;
+      description?: string;
+      status?: 'todo' | 'in-progress' | 'done';
+      category?: 'Work' | 'Personal';
+      orgId?: string;
+      ownerUsername?: string;
+    },
+  ) {
     if (user.role === 'Viewer') throw new ForbiddenException('Viewer cannot create tasks');
 
     const allowed = await this.orgIdsFor(user);
@@ -60,15 +67,16 @@ export class TasksService {
       status: dto.status ?? 'todo',
       category: dto.category ?? null,
       owner: { id: ownerEntity.id } as any,
-      org:   { id: targetOrgId } as any,
+      org: { id: targetOrgId } as any,
     });
     const saved = await this.repo.save(task);
+
     await this.audit.log({
       userId: user.userId,
       action: 'CREATE_TASK',
       resourceType: 'Task',
       resourceId: saved.id,
-      metadata: { title: saved.title, orgId: saved.org?.id ?? saved['orgId'] },
+      metadata: { title: saved.title, orgId: saved.org?.id ?? (saved as any)['orgId'] },
     });
 
     const withOrg = await this.repo.findOne({
@@ -85,39 +93,40 @@ export class TasksService {
     dto: Partial<Pick<Task, 'title' | 'description' | 'status' | 'category'>>,
   ) {
     if (user.role === 'Viewer') throw new ForbiddenException('Viewer cannot edit tasks');
-    const task = await this.repo.findOne({ where: { id } });
+
+    // make sure org is loaded for scope check even if eager is removed later
+    const task = await this.repo.findOne({ where: { id }, relations: ['org'] });
     if (!task) throw new NotFoundException('Task not found');
+
     const allowed = await this.orgIdsFor(user);
     if (!allowed.includes(task.org.id)) throw new ForbiddenException('Org not in scope');
 
     Object.assign(task, dto);
-    const saved = await this.repo.save(task);
-    const withOrg = await this.repo.findOne({
-      where: { id: saved.id },
-      relations: ['org'],
-    });
-  
-    await this.repo.update({ id }, { status: dto.status });
+    const saved = await this.repo.save(task); // single write is enough
+
     await this.audit.log({
       userId: user.userId,
       action: 'UPDATE_TASK',
       resourceType: 'Task',
       resourceId: id,
-      metadata: { status: dto.status },
+      metadata: { status: dto.status ?? saved.status },
     });
-    
-    return withOrg!;
+
+    return saved; // already has org due to relations in the findOne above (and eager)
   }
 
   async remove(user: { userId: string; orgId: string; role: Role }, id: string) {
     if (user.role === 'Viewer') throw new ForbiddenException('Viewer cannot delete tasks');
-    const task = await this.repo.findOne({ where: { id } });
+
+    // ensure org loaded for scope check
+    const task = await this.repo.findOne({ where: { id }, relations: ['org'] });
     if (!task) throw new NotFoundException('Task not found');
+
     const allowed = await this.orgIdsFor(user);
     if (!allowed.includes(task.org.id)) throw new ForbiddenException('Org not in scope');
-    await this.repo.remove(task);
-    
-    await this.repo.delete({ id });
+
+    await this.repo.remove(task); // single delete; avoid extra this.repo.delete({ id })
+
     await this.audit.log({
       userId: user.userId,
       action: 'DELETE_TASK',
@@ -125,5 +134,39 @@ export class TasksService {
       resourceId: id,
     });
     return { ok: true };
+  }
+
+  async listFiltered(
+    _user: any,
+    q: { orgIds: string[]; status?: 'todo'|'in-progress'|'done'; q?: string; skip?: number; take?: number }
+  ) {
+    const where: FindOptionsWhere<Task>[] = [];
+    const base: FindOptionsWhere<Task> = {};
+    if (q.status) base.status = q.status;
+  
+    for (const orgId of q.orgIds) {
+      const clause: FindOptionsWhere<Task> = { ...base, org: { id: orgId } as any };
+      if (q.q) {
+        where.push({ ...clause, title: Like(`%${q.q}%`) });
+        // category is typed as 'Work' | 'Personal' | null; use any to appease TS when using Like()
+        where.push({ ...clause, category: Like(`%${q.q}%`) as any });
+      } else {
+        where.push(clause);
+      }
+    }
+  
+    const take = Math.min(q.take ?? 50, 200);
+    const skip = q.skip ?? 0;
+  
+    const [items, total] = await this.repo.findAndCount({
+      where,
+      // owner is eager in the entity; keep only org here to satisfy typings
+      relations: { org: true },
+      order: { createdAt: 'DESC' },
+      take,
+      skip,
+    });
+  
+    return { items, total, skip, take };
   }
 }

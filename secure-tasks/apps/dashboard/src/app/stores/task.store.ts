@@ -1,9 +1,8 @@
 import { Injectable, signal, computed } from '@angular/core';
 import type { TaskDTO } from '@secure-tasks/data';
-import { TaskService } from '../services/task.service';
+import { TaskService, TaskListResponse } from '../services/task.service';
 
 function resolveOrgId(t: any): string | null {
-  // Normalize all likely shapes into ONE field
   return (
     t?._orgId ??
     t?.org?.id ??
@@ -16,63 +15,110 @@ function resolveOrgId(t: any): string | null {
   );
 }
 
+type Status = '' | 'todo' | 'in-progress' | 'done';
+
 @Injectable({ providedIn: 'root' })
 export class TaskStore {
-  tasks = signal<TaskDTO[]>([]);
+  // data
+  private _tasks = signal<TaskDTO[]>([]);
+  private _total = signal(0);
+  private _skip = signal(0);
+  private _take = signal(50);
+
+  // ui state
   loading = signal(false);
   error = signal<string | null>(null);
 
-  // derived lists over *all* fetched tasks (component applies its own FE filter)
-  todo = computed(() => this.tasks().filter(t => t.status === 'todo'));
-  inProgress = computed(() => this.tasks().filter(t => t.status === 'in-progress'));
-  done = computed(() => this.tasks().filter(t => t.status === 'done'));
+  // filters (server-side)
+  private _orgId: string | null = null;
+  private _status: Status = '';
+  private _q = '';
+
+  // readonly views
+  tasks = this._tasks.asReadonly;
+  total = this._total.asReadonly;
+  skip = this._skip.asReadonly;
+  take = this._take.asReadonly;
+
+  // derived lists over the *current page*
+  todo = computed(() => this._tasks().filter(t => t.status === 'todo'));
+  inProgress = computed(() => this._tasks().filter(t => t.status === 'in-progress'));
+  done = computed(() => this._tasks().filter(t => t.status === 'done'));
 
   constructor(private api: TaskService) {}
 
+  /** Public: reset paging and (re)apply filters */
+  setFilter(p: { orgId?: string; status?: Status; q?: string }) {
+    if (p.orgId !== undefined) this._orgId = p.orgId || null;
+    if (p.status !== undefined) this._status = p.status || '';
+    if (p.q !== undefined) this._q = p.q || '';
+    this._skip.set(0);
+    this.refresh();
+  }
+
+  /** Public: change page (skip/take) */
+  setPage(skip: number, take = this._take()) {
+    this._skip.set(Math.max(0, skip));
+    this._take.set(Math.max(1, take));
+    this.refresh();
+  }
+
+  /** Fetch from API with current filters & paging */
   refresh() {
     this.loading.set(true);
     this.error.set(null);
-    this.api.list().subscribe({
-      next: (xs) => {
-        // Normalize once: attach _orgId to every task
-        const normalized = xs.map((t: any) => ({ ...t, _orgId: resolveOrgId(t) }));
-        this.tasks.set(normalized as TaskDTO[]);
-        this.loading.set(false);
-      },
-      error: (e) => {
-        this.error.set(e?.error?.message ?? 'Load failed');
-        this.loading.set(false);
-      },
-    });
+
+    this.api
+      .list({
+        orgId: this._orgId ?? undefined,
+        status: this._status || undefined,
+        q: this._q || undefined,
+        skip: this._skip(),
+        take: this._take(),
+      })
+      .subscribe({
+        next: (res: TaskListResponse) => {
+          const items = (res.items ?? []).map((t: any) => ({
+            ...t,
+            _orgId: resolveOrgId(t),
+          }));
+          this._tasks.set(items as TaskDTO[]);
+          this._total.set(res.total ?? items.length);
+          this._skip.set(res.skip ?? 0);
+          this._take.set(res.take ?? this._take());
+          this.loading.set(false);
+        },
+        error: (e) => {
+          this.error.set(e?.error?.message ?? 'Load failed');
+          this.loading.set(false);
+        },
+      });
   }
 
-  createMinimal(title: string, category?: 'Work'|'Personal', orgId?: string) {
+  /** Create, then refresh current page to stay consistent with server paging */
+  createMinimal(title: string, category?: 'Work' | 'Personal', orgId?: string) {
     const body: any = { title, status: 'todo' as const };
     if (category) body.category = category;
     if (orgId) body.orgId = orgId;
 
     this.api.create(body).subscribe({
-      next: (t: any) => {
-        const withOrg = { ...t, _orgId: resolveOrgId(t) };
-        this.tasks.set([withOrg, ...this.tasks()]);
-      },
+      next: () => this.refresh(),
       error: (e) => this.error.set(e?.error?.message ?? 'Create failed'),
     });
   }
 
-  setStatus(id: string, status: 'todo'|'in-progress'|'done') {
+  /** Update, then refresh */
+  setStatus(id: string, status: 'todo' | 'in-progress' | 'done') {
     this.api.update(id, { status }).subscribe({
-      next: (t: any) => {
-        const updated = { ...t, _orgId: resolveOrgId(t) };
-        this.tasks.set(this.tasks().map(x => (x.id === id ? updated : x)));
-      },
+      next: () => this.refresh(),
       error: (e) => this.error.set(e?.error?.message ?? 'Update failed'),
     });
   }
 
+  /** Delete, then refresh (keeps paging accurate) */
   remove(id: string) {
     this.api.remove(id).subscribe({
-      next: () => this.tasks.set(this.tasks().filter(x => x.id !== id)),
+      next: () => this.refresh(),
       error: (e) => this.error.set(e?.error?.message ?? 'Delete failed'),
     });
   }
