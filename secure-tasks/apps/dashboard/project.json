@@ -7,78 +7,54 @@
   "tags": [],
   "targets": {
     "build": {
-      "executor": "@angular/build:application",
+      "executor": "@angular-devkit/build-angular:browser",
       "outputs": ["{options.outputPath}"],
       "options": {
+        "main": "apps/dashboard/src/main.ts",
+        "index": "apps/dashboard/src/index.html",
         "outputPath": "dist/apps/dashboard",
-        "browser": "apps/dashboard/src/main.ts",
-        "polyfills": ["zone.js"],
         "tsConfig": "apps/dashboard/tsconfig.app.json",
         "assets": [
-          {
-            "glob": "**/*",
-            "input": "apps/dashboard/public"
-          }
+          "apps/dashboard/src/favicon.ico",
+          "apps/dashboard/src/assets"
         ],
         "styles": ["apps/dashboard/src/styles.css"],
-        "server": "apps/dashboard/src/main.server.ts",
-        "ssr": {
-          "entry": "apps/dashboard/src/server.ts"
-        },
-        "outputMode": "server"
+        "polyfills": ["zone.js"]
       },
       "configurations": {
         "production": {
-          "budgets": [
-            {
-              "type": "initial",
-              "maximumWarning": "500kb",
-              "maximumError": "1mb"
-            },
-            {
-              "type": "anyComponentStyle",
-              "maximumWarning": "4kb",
-              "maximumError": "8kb"
-            }
-          ],
+          "optimization": true,
+          "sourceMap": false,
           "outputHashing": "all"
         },
         "development": {
           "optimization": false,
-          "extractLicenses": false,
           "sourceMap": true
         }
       },
-      "defaultConfiguration": "production"
+      "defaultConfiguration": "development"
     },
     "serve": {
       "continuous": true,
-      "executor": "@angular/build:dev-server",
+      "executor": "@angular-devkit/build-angular:dev-server",
+      "options": { "buildTarget": "dashboard:build" },
       "configurations": {
-        "production": {
-          "buildTarget": "dashboard:build:production"
-        },
-        "development": {
-          "buildTarget": "dashboard:build:development"
-        }
+        "production": { "buildTarget": "dashboard:build:production" },
+        "development": { "buildTarget": "dashboard:build:development" }
       },
       "defaultConfiguration": "development"
     },
     "extract-i18n": {
       "executor": "@angular/build:extract-i18n",
-      "options": {
-        "buildTarget": "dashboard:build"
-      }
+      "options": { "buildTarget": "dashboard:build" }
     },
-    "lint": {
-      "executor": "@nx/eslint:lint"
-    },
+    "lint": { "executor": "@nx/eslint:lint" },
     "serve-static": {
       "continuous": true,
       "executor": "@nx/web:file-server",
       "options": {
         "buildTarget": "dashboard:build",
-        "staticFilePath": "dist/apps/dashboard/browser",
+        "staticFilePath": "dist/apps/dashboard",
         "spa": true
       }
     }

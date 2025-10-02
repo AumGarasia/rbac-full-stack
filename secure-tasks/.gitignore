@@ -13,6 +13,7 @@ apps/api/var/
 node_modules
 
 # IDEs and editors
+/.husky
 /.idea
 .project
 .classpath
