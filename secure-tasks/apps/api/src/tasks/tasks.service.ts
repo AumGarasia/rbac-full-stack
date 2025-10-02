@@ -21,9 +21,21 @@ export class TasksService {
     return computeOrgScope(user.orgId, user.role, this.orgs);
   }
 
-  async list(user: { orgId: string; role: Role }) {
+  async list(user: { orgId: string; role: Role }, orgId?: string) {
     const ids = await this.orgIdsFor(user);
-    return this.repo.find({ where: { org: { id: In(ids) } }, order: { createdAt: 'DESC' } });
+  
+    const where = orgId
+      ? (() => {
+          if (!ids.includes(orgId)) throw new ForbiddenException('Org not in scope');
+          return { org: { id: orgId } };
+        })()
+      : { org: { id: In(ids) } };
+  
+    return this.repo.find({
+      where,
+      order: { createdAt: 'DESC' },
+      relations: ['org'],
+    });
   }
 
   async create(
@@ -51,8 +63,14 @@ export class TasksService {
       org:   { id: targetOrgId } as any,
     });
     const saved = await this.repo.save(task);
+
+    const withOrg = await this.repo.findOne({
+      where: { id: saved.id },
+      relations: ['org'],
+    });
+
     this.audit.log({ actor: user.userId, action: 'CREATE_TASK', details: { id: saved.id, title: saved.title } });
-    return saved;
+    return withOrg!;
   }
 
   async update(
@@ -68,8 +86,13 @@ export class TasksService {
 
     Object.assign(task, dto);
     const saved = await this.repo.save(task);
-    this.audit.log({ actor: user.userId, action: 'UPDATE_TASK', details: { id: saved.id } });
-    return saved;
+    const withOrg = await this.repo.findOne({
+      where: { id: saved.id },
+      relations: ['org'],
+    });
+  
+    this.audit.log({ actor: user.userId, action: 'UPDATE_TASK', details: { id: saved.id, status: withOrg!.status } });
+    return withOrg!;
   }
 
   async remove(user: { userId: string; orgId: string; role: Role }, id: string) {
