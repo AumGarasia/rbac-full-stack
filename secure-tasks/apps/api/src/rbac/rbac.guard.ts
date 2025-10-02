@@ -1,6 +1,13 @@
-import { CanActivate, ExecutionContext, Injectable, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ROLES_KEY, Role } from '@secure-tasks/auth';
+import type { Role } from '@secure-tasks/auth';
+import { ROLES_KEY } from './roles.decorator'; // <-- use local key, NOT from @secure-tasks/auth
 
 const order: Role[] = ['Viewer', 'Admin', 'Owner'];
 const dominates = (have: Role, need: Role) => order.indexOf(have) >= order.indexOf(need);

@@ -18,6 +18,22 @@
         }
       }
     },
+    "test": {
+      "executor": "@nx/jest:jest",
+      "outputs": ["{workspaceRoot}/coverage/apps/api"],
+      "options": {
+        "jestConfig": "apps/api/jest.config.ts",
+        "passWithNoTests": true
+      }
+    },
+    "e2e": {
+      "executor": "@nx/jest:jest",
+      "options": {
+        "jestConfig": "apps/api/jest-e2e.config.ts",
+        "runInBand": true,
+        "passWithNoTests": true
+      }
+    },
     "prune-lockfile": {
       "dependsOn": ["build"],
       "cache": true,

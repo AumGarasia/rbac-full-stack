@@ -1,0 +1,6 @@
+{
+	"devDependencies": {
+		"supertest": "^7.1.4",
+		"@types/supertest": "^6.0.3"
+	}
+}

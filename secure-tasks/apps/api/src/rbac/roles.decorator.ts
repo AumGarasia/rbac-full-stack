@@ -1,5 +1,4 @@
-// apps/api/src/rbac/roles.decorator.ts
 import { SetMetadata } from '@nestjs/common';
+import type { Role } from '@secure-tasks/auth';
 export const ROLES_KEY = 'roles';
-export type Role = 'Owner' | 'Admin' | 'Viewer';
 export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);

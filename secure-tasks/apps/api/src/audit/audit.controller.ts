@@ -7,7 +7,7 @@ import { AuditService } from './audit.service';
 
 @ApiTags('audit')
 @ApiBearerAuth('bearer')
-@Controller('audit-logs')
+@Controller('audit-log')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class AuditController {
   constructor(private readonly audit: AuditService) {}
