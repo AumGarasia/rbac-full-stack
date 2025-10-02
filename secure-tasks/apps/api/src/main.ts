@@ -19,8 +19,8 @@ async function bootstrap() {
 
   // CORS (adjust origins as needed)
   app.enableCors({
-    //origin: ['http://localhost:4200'],
-    origin: ['*'],
+    origin: ['http://localhost:4200'],
+    //origin: ['*'],
     credentials: true,
   });
 

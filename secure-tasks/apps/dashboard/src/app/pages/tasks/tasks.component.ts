@@ -2,7 +2,7 @@ import { Component, OnInit, inject, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CdkDropListGroup, CdkDropList, CdkDragDrop, CdkDrag } from '@angular/cdk/drag-drop';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { TaskStore } from '../../stores/task.store';
 import { AuthService } from '../../services/auth.service';
@@ -12,12 +12,13 @@ import { OrgService, Organization } from '../../services/org.service';
 @Component({
   standalone: true,
   selector: 'app-tasks',
-  imports: [CommonModule, FormsModule, CdkDropListGroup, CdkDropList, CdkDrag],
+  imports: [CommonModule, FormsModule, RouterLink, CdkDropListGroup, CdkDropList, CdkDrag],
   template: `
   <div class="min-h-screen bg-gray-50">
     <header class="flex items-center justify-between px-4 py-3 bg-white shadow">
       <h1 class="text-lg font-semibold">Secure Tasks</h1>
       <div class="flex items-center gap-2">
+        <a routerLink="/audit-logs" class="px-3 py-1 rounded-xl border">Audit Logs</a>
         <button class="px-3 py-1 rounded-xl border" (click)="refresh()">Refresh</button>
         <button class="px-3 py-1 rounded-xl border" (click)="logout()">Logout</button>
       </div>
@@ -28,7 +29,11 @@ import { OrgService, Organization } from '../../services/org.service';
       <div class="flex flex-wrap items-end gap-2">
         <div class="min-w-[220px]">
           <label class="text-sm text-gray-600">Filter by Organization</label>
-          <select class="border rounded-xl px-3 py-2" [(ngModel)]="filterOrgId" name="filterOrg" (ngModelChange)="onFilterChange($event)">
+          <select
+            class="border rounded-xl px-3 py-2"
+            [ngModel]="filterOrgId()"
+            name="filterOrg"
+            (ngModelChange)="onFilterChange($event)">
             <option value="">All accessible</option>
             <option *ngFor="let o of orgs" [value]="o.id">{{ o.name }}</option>
           </select>
@@ -69,8 +74,17 @@ import { OrgService, Organization } from '../../services/org.service';
         <!-- To do -->
         <div class="bg-white rounded-2xl shadow p-3">
           <h2 class="font-semibold mb-2">To do</h2>
-          <div cdkDropList [cdkDropListData]="todo()" [cdkDropListDisabled]="!canEdit()" (cdkDropListDropped)="drop($event, 'todo')" class="min-h-[200px] space-y-2">
-            <div *ngFor="let t of todo(); trackBy: track" cdkDrag [cdkDragDisabled]="!canEdit()" class="p-3 border rounded-xl flex items-start justify-between hover:bg-gray-50">
+          <div
+            cdkDropList
+            [cdkDropListData]="todo()"
+            [cdkDropListDisabled]="!canEdit()"
+            (cdkDropListDropped)="drop($event, 'todo')"
+            class="min-h-[200px] space-y-2">
+            <div
+              *ngFor="let t of todo(); trackBy: track"
+              cdkDrag
+              [cdkDragDisabled]="!canEdit()"
+              class="p-3 border rounded-xl flex items-start justify-between hover:bg-gray-50">
               <div>
                 <div class="font-medium">{{ t.title }}</div>
                 <div class="text-xs text-gray-500">{{ t.category ?? '—' }}</div>
@@ -83,8 +97,17 @@ import { OrgService, Organization } from '../../services/org.service';
         <!-- In progress -->
         <div class="bg-white rounded-2xl shadow p-3">
           <h2 class="font-semibold mb-2">In progress</h2>
-          <div cdkDropList [cdkDropListData]="inProgress()" [cdkDropListDisabled]="!canEdit()" (cdkDropListDropped)="drop($event, 'in-progress')" class="min-h-[200px] space-y-2">
-            <div *ngFor="let t of inProgress(); trackBy: track" cdkDrag [cdkDragDisabled]="!canEdit()" class="p-3 border rounded-xl flex items-start justify-between hover:bg-gray-50">
+          <div
+            cdkDropList
+            [cdkDropListData]="inProgress()"
+            [cdkDropListDisabled]="!canEdit()"
+            (cdkDropListDropped)="drop($event, 'in-progress')"
+            class="min-h-[200px] space-y-2">
+            <div
+              *ngFor="let t of inProgress(); trackBy: track"
+              cdkDrag
+              [cdkDragDisabled]="!canEdit()"
+              class="p-3 border rounded-xl flex items-start justify-between hover:bg-gray-50">
               <div>
                 <div class="font-medium">{{ t.title }}</div>
                 <div class="text-xs text-gray-500">{{ t.category ?? '—' }}</div>
@@ -97,8 +120,17 @@ import { OrgService, Organization } from '../../services/org.service';
         <!-- Done -->
         <div class="bg-white rounded-2xl shadow p-3">
           <h2 class="font-semibold mb-2">Done</h2>
-          <div cdkDropList [cdkDropListData]="done()" [cdkDropListDisabled]="!canEdit()" (cdkDropListDropped)="drop($event, 'done')" class="min-h-[200px] space-y-2">
-            <div *ngFor="let t of done(); trackBy: track" cdkDrag [cdkDragDisabled]="!canEdit()" class="p-3 border rounded-xl flex items-start justify-between hover:bg-gray-50">
+          <div
+            cdkDropList
+            [cdkDropListData]="done()"
+            [cdkDropListDisabled]="!canEdit()"
+            (cdkDropListDropped)="drop($event, 'done')"
+            class="min-h-[200px] space-y-2">
+            <div
+              *ngFor="let t of done(); trackBy: track"
+              cdkDrag
+              [cdkDragDisabled]="!canEdit()"
+              class="p-3 border rounded-xl flex items-start justify-between hover:bg-gray-50">
               <div>
                 <div class="font-medium">{{ t.title }}</div>
                 <div class="text-xs text-gray-500">{{ t.category ?? '—' }}</div>
@@ -124,20 +156,20 @@ export class TasksComponent implements OnInit {
   category: 'Work' | 'Personal' | '' = '';
 
   orgs: Organization[] = [];
-  selectedOrgId = '';   // for CREATE (Owner/Admin)
-  filterOrgId = signal<string>('');     // for FILTER (any role)
+  selectedOrgId = '';                 // for CREATE (Owner/Admin)
+  filterOrgId = signal<string>('');   // for FILTER (any role)
 
   // FE-only filtering using normalized _orgId prepared by the store
   private filtered = computed<TaskDTO[]>(() => {
     const all = this.store.tasks() as any[];
     const f = this.filterOrgId();
     if (!f) return all as TaskDTO[];
-    return all.filter(t => t?._orgId === f) as TaskDTO[];
+    return all.filter((t) => t?._orgId === f) as TaskDTO[];
   });
 
-  todo = computed(() => this.filtered().filter(t => t.status === 'todo'));
-  inProgress = computed(() => this.filtered().filter(t => t.status === 'in-progress'));
-  done = computed(() => this.filtered().filter(t => t.status === 'done'));
+  todo = computed(() => this.filtered().filter((t) => t.status === 'todo'));
+  inProgress = computed(() => this.filtered().filter((t) => t.status === 'in-progress'));
+  done = computed(() => this.filtered().filter((t) => t.status === 'done'));
 
   ngOnInit() {
     this.refresh(); // fetch all
@@ -149,7 +181,6 @@ export class TasksComponent implements OnInit {
 
   onFilterChange(nextId: string) {
     this.filterOrgId.set(nextId ?? '');
-    // No extra fetch: lists recompute off store.tasks()
   }
 
   canEdit() {
