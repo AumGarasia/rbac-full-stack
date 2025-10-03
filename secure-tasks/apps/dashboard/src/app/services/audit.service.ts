@@ -39,6 +39,6 @@ export class AuditService {
     for (const [k, v] of Object.entries(opts)) {
       if (v !== undefined && v !== null && v !== '') params = params.set(k, String(v));
     }
-    return this.http.get<AuditListResponse>(`${environment.apiBase}/audit-logs`, { params });
+    return this.http.get<AuditListResponse>(`${environment.apiBase}/audit-log`, { params });
   }
 }
