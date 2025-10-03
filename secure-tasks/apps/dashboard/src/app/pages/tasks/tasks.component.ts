@@ -8,19 +8,32 @@ import { TaskStore } from '../../stores/task.store';
 import { AuthService } from '../../services/auth.service';
 import type { TaskDTO } from '@secure-tasks/data';
 import { OrgService, Organization } from '../../services/org.service';
+import { ThemeService } from '../../services/theme.service';
 
 @Component({
   standalone: true,
   selector: 'app-tasks',
   imports: [CommonModule, FormsModule, RouterLink, CdkDropListGroup, CdkDropList, CdkDrag],
   template: `
-  <div class="min-h-screen bg-gray-50">
-    <header class="flex items-center justify-between px-4 py-3 bg-white shadow">
-      <h1 class="text-lg font-semibold">Secure Tasks</h1>
+  <div class="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <header class="flex items-center justify-between px-4 py-3 bg-white dark:bg-gray-800 shadow">
+      <h1 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Secure Tasks</h1>
       <div class="flex items-center gap-2">
-        <a routerLink="/audit-logs" class="px-3 py-1 rounded-xl border">Audit Logs</a>
-        <button class="px-3 py-1 rounded-xl border" (click)="refresh()">Refresh</button>
-        <button class="px-3 py-1 rounded-xl border" (click)="logout()">Logout</button>
+        <!-- Dark mode toggle -->
+        <button
+          class="px-3 py-1 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-100"
+          (click)="theme.toggle()"
+          aria-label="Toggle dark mode"
+          title="Toggle dark mode">
+          {{ theme.isDark() ? 'Light' : 'Dark' }}
+        </button>
+
+        <a routerLink="/audit-logs"
+           class="px-3 py-1 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-100">
+          Audit Logs
+        </a>
+        <button class="px-3 py-1 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-100" (click)="refresh()">Refresh</button>
+        <button class="px-3 py-1 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-100" (click)="logout()">Logout</button>
       </div>
     </header>
 
@@ -28,9 +41,9 @@ import { OrgService, Organization } from '../../services/org.service';
       <!-- Filter / Sort row -->
       <div class="flex flex-wrap items-end gap-3">
         <div class="min-w-[220px]">
-          <label class="text-sm text-gray-600">Filter by Organization</label>
+          <label class="text-sm text-gray-600 dark:text-gray-300">Filter by Organization</label>
           <select
-            class="border rounded-xl px-3 py-2"
+            class="border rounded-xl px-3 py-2 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100"
             [ngModel]="filterOrgId()"
             name="filterOrg"
             (ngModelChange)="onFilterChange($event)">
@@ -40,9 +53,9 @@ import { OrgService, Organization } from '../../services/org.service';
         </div>
 
         <div class="min-w-[200px]">
-          <label class="text-sm text-gray-600">Sort by</label>
+          <label class="text-sm text-gray-600 dark:text-gray-300">Sort by</label>
           <select
-            class="border rounded-xl px-3 py-2"
+            class="border rounded-xl px-3 py-2 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100"
             [(ngModel)]="sortBy"
             name="sortBy"
             (ngModelChange)="applySort()">
@@ -55,9 +68,9 @@ import { OrgService, Organization } from '../../services/org.service';
         </div>
 
         <div class="min-w-[120px]">
-          <label class="text-sm text-gray-600">Direction</label>
+          <label class="text-sm text-gray-600 dark:text-gray-300">Direction</label>
           <select
-            class="border rounded-xl px-3 py-2"
+            class="border rounded-xl px-3 py-2 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100"
             [(ngModel)]="sortDir"
             name="sortDir"
             (ngModelChange)="applySort()">
@@ -66,20 +79,20 @@ import { OrgService, Organization } from '../../services/org.service';
           </select>
         </div>
 
-        <span *ngIf="store.loading()" class="text-sm text-gray-500">Loading…</span>
-        <span *ngIf="store.error()" class="text-sm text-red-600">{{ store.error() }}</span>
+        <span *ngIf="store.loading()" class="text-sm text-gray-500 dark:text-gray-400">Loading…</span>
+        <span *ngIf="store.error()" class="text-sm text-red-600 dark:text-red-400">{{ store.error() }}</span>
       </div>
 
       <!-- Create row (Owner/Admin only) -->
       <form *ngIf="canEdit()" class="flex flex-wrap items-end gap-2" (ngSubmit)="create()">
         <div class="flex-1 min-w-[220px]">
-          <label class="text-sm text-gray-600">Title</label>
-          <input class="w-full border rounded-xl px-3 py-2" [(ngModel)]="title" name="title" required />
+          <label class="text-sm text-gray-600 dark:text-gray-300">Title</label>
+          <input class="w-full border rounded-xl px-3 py-2 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100" [(ngModel)]="title" name="title" required />
         </div>
 
         <div>
-          <label class="text-sm text-gray-600">Category</label>
-          <select class="border rounded-xl px-3 py-2" [(ngModel)]="category" name="category">
+          <label class="text-sm text-gray-600 dark:text-gray-300">Category</label>
+          <select class="border rounded-xl px-3 py-2 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100" [(ngModel)]="category" name="category">
             <option value="">(none)</option>
             <option>Work</option>
             <option>Personal</option>
@@ -87,21 +100,21 @@ import { OrgService, Organization } from '../../services/org.service';
         </div>
 
         <div class="min-w-[220px]" *ngIf="canChooseOrg()">
-          <label class="text-sm text-gray-600">Organization</label>
-          <select class="border rounded-xl px-3 py-2" [(ngModel)]="selectedOrgId" name="orgId">
+          <label class="text-sm text-gray-600 dark:text-gray-300">Organization</label>
+          <select class="border rounded-xl px-3 py-2 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100" [(ngModel)]="selectedOrgId" name="orgId">
             <option value="">(my org)</option>
             <option *ngFor="let o of orgs" [value]="o.id">{{ o.name }}</option>
           </select>
         </div>
 
-        <button class="rounded-2xl px-4 py-2 bg-black text-white">Add</button>
+        <button class="rounded-2xl px-4 py-2 bg-black text-white dark:bg-gray-100 dark:text-gray-900">Add</button>
       </form>
 
       <!-- Board -->
       <div cdkDropListGroup class="grid md:grid-cols-3 gap-4">
         <!-- To do -->
-        <div class="bg-white rounded-2xl shadow p-3">
-          <h2 class="font-semibold mb-2">To do</h2>
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-3">
+          <h2 class="font-semibold mb-2 text-gray-900 dark:text-gray-100">To do</h2>
           <div
             cdkDropList
             [cdkDropListData]="store.todo()"
@@ -112,19 +125,19 @@ import { OrgService, Organization } from '../../services/org.service';
               *ngFor="let t of store.todo(); trackBy: track"
               cdkDrag
               [cdkDragDisabled]="!canEdit()"
-              class="p-3 border rounded-xl flex items-start justify-between hover:bg-gray-50">
+              class="p-3 border rounded-xl flex items-start justify-between hover:bg-gray-50 dark:hover:bg-gray-700 border-gray-200 dark:border-gray-700">
               <div>
-                <div class="font-medium">{{ t.title }}</div>
-                <div class="text-xs text-gray-500">{{ t.category ?? '—' }}</div>
+                <div class="font-medium text-gray-900 dark:text-gray-100">{{ t.title }}</div>
+                <div class="text-xs text-gray-500 dark:text-gray-400">{{ t.category ?? '—' }}</div>
               </div>
-              <button *ngIf="canEdit()" class="text-xs text-red-600" (click)="remove(t)">Delete</button>
+              <button *ngIf="canEdit()" class="text-xs text-red-600 dark:text-red-400" (click)="remove(t)">Delete</button>
             </div>
           </div>
         </div>
 
         <!-- In progress -->
-        <div class="bg-white rounded-2xl shadow p-3">
-          <h2 class="font-semibold mb-2">In progress</h2>
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-3">
+          <h2 class="font-semibold mb-2 text-gray-900 dark:text-gray-100">In progress</h2>
           <div
             cdkDropList
             [cdkDropListData]="store.inProgress()"
@@ -135,19 +148,19 @@ import { OrgService, Organization } from '../../services/org.service';
               *ngFor="let t of store.inProgress(); trackBy: track"
               cdkDrag
               [cdkDragDisabled]="!canEdit()"
-              class="p-3 border rounded-xl flex items-start justify-between hover:bg-gray-50">
+              class="p-3 border rounded-xl flex items-start justify-between hover:bg-gray-50 dark:hover:bg-gray-700 border-gray-200 dark:border-gray-700">
               <div>
-                <div class="font-medium">{{ t.title }}</div>
-                <div class="text-xs text-gray-500">{{ t.category ?? '—' }}</div>
+                <div class="font-medium text-gray-900 dark:text-gray-100">{{ t.title }}</div>
+                <div class="text-xs text-gray-500 dark:text-gray-400">{{ t.category ?? '—' }}</div>
               </div>
-              <button *ngIf="canEdit()" class="text-xs text-red-600" (click)="remove(t)">Delete</button>
+              <button *ngIf="canEdit()" class="text-xs text-red-600 dark:text-red-400" (click)="remove(t)">Delete</button>
             </div>
           </div>
         </div>
 
         <!-- Done -->
-        <div class="bg-white rounded-2xl shadow p-3">
-          <h2 class="font-semibold mb-2">Done</h2>
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-3">
+          <h2 class="font-semibold mb-2 text-gray-900 dark:text-gray-100">Done</h2>
           <div
             cdkDropList
             [cdkDropListData]="store.done()"
@@ -158,12 +171,12 @@ import { OrgService, Organization } from '../../services/org.service';
               *ngFor="let t of store.done(); trackBy: track"
               cdkDrag
               [cdkDragDisabled]="!canEdit()"
-              class="p-3 border rounded-xl flex items-start justify-between hover:bg-gray-50">
+              class="p-3 border rounded-xl flex items-start justify-between hover:bg-gray-50 dark:hover:bg-gray-700 border-gray-200 dark:border-gray-700">
               <div>
-                <div class="font-medium">{{ t.title }}</div>
-                <div class="text-xs text-gray-500">{{ t.category ?? '—' }}</div>
+                <div class="font-medium text-gray-900 dark:text-gray-100">{{ t.title }}</div>
+                <div class="text-xs text-gray-500 dark:text-gray-400">{{ t.category ?? '—' }}</div>
               </div>
-              <button *ngIf="canEdit()" class="text-xs text-red-600" (click)="remove(t)">Delete</button>
+              <button *ngIf="canEdit()" class="text-xs text-red-600 dark:text-red-400" (click)="remove(t)">Delete</button>
             </div>
           </div>
         </div>
@@ -178,6 +191,7 @@ export class TasksComponent implements OnInit {
   auth = inject(AuthService);
   private router = inject(Router);
   private orgApi = inject(OrgService);
+  theme = inject(ThemeService);
 
   // create/filter state
   title = '';
