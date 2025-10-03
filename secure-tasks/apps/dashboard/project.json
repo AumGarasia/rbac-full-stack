@@ -57,6 +57,13 @@
         "staticFilePath": "dist/apps/dashboard",
         "spa": true
       }
+    },
+    "test": {
+      "executor": "@nx/jest:jest",
+      "options": {
+        "jestConfig": "apps/dashboard/jest.config.ts",
+        "passWithNoTests": true
+      }
     }
   }
 }
