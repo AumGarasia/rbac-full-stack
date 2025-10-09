@@ -25,7 +25,12 @@ export const appRoutes: Routes = [
         canMatch: [canMatchAuth, canMatchAdminOrOwner],
         loadComponent: () => import('./pages/audit-logs/audit-logs.component').then(m => m.AuditLogsComponent),
       },
-      // add more child routes here...
+      {
+        path: 'users/new',
+        canMatch: [canMatchAuth], // must be logged in; component itself checks admin/owner
+        loadComponent: () =>
+          import('./pages/add-user/add-user.component').then(m => m.AddUserComponent),
+      }
     ],
   },
   { path: '**', redirectTo: 'tasks' },

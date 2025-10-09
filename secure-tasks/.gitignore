@@ -5,6 +5,9 @@ dist
 tmp
 out-tsc
 
+# Environment variables
+.env
+
 # env and local db
 apps/api/.env
 apps/api/var/

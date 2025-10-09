@@ -21,17 +21,46 @@ import { ThemeService } from '../../services/theme.service';
       <div class="flex items-center gap-2">
         <!-- Dark mode toggle -->
         <button
-          class="px-3 py-1 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-100"
+          class="flex items-center gap-2 px-3 py-1 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700"
           (click)="theme.toggle()"
-          aria-label="Toggle dark mode"
-          title="Toggle dark mode">
-          {{ theme.isDark() ? 'Light' : 'Dark' }}
+          [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+          [title]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'">
+
+          <!-- Icon -->
+          <ng-container *ngIf="theme.isDark(); else sunIcon">
+            <!-- Moon -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/>
+            </svg>
+          </ng-container>
+          <ng-template #sunIcon>
+            <!-- Sun -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12Zm0 4a1 1 0 0 1-1-1v-1a1 1 0 1 1 2 0v1a1 1 0 0 1-1 1Zm0-18a1 1 0 0 1-1-1V2a1 1 0 1 1 2 0v1a1 1 0 0 1-1 1Zm10 9a1 1 0 0 1-1 1h-1a1 1 0 1 1 0-2h1a1 1 0 0 1 1 1ZM4 12a1 1 0 0 1-1 1H2a1 1 0 1 1 0-2h1a1 1 0 0 1 1 1Zm14.95 6.95a1 1 0 0 1-1.41 0l-.71-.71a1 1 0 0 1 1.41-1.41l.71.71a1 1 0 0 1 0 1.41ZM7.17 7.17A1 1 0 0 1 5.76 5.76l.71-.71a1 1 0 0 1 1.41 1.41l-.71.71Zm10.61-1.41a1 1 0 0 1 0 1.41l-.71.71a1 1 0 1 1-1.41-1.41l.71-.71a1 1 0 0 1 1.41 0ZM7.17 16.83a1 1 0 0 1-1.41 1.41l-.71-.71a1 1 0 1 1 1.41-1.41l.71.71Z"/>
+            </svg>
+          </ng-template>
+
+          <!-- Label: show on ≥sm screens -->
+          <span class="hidden sm:inline">
+            {{ theme.isDark() ? 'Dark' : 'Light' }}
+          </span>
         </button>
 
-        <a routerLink="/audit-logs"
+        <!-- Admin/Owner only -->
+        <a *ngIf="canEdit()"
+          routerLink="/users/new"
+          class="px-3 py-1 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700">
+          Add User
+        </a>
+
+        <!-- Admin/Owner only -->
+        <a *ngIf="canAudit()" routerLink="/audit-logs"
            class="px-3 py-1 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-100">
           Audit Logs
         </a>
+
         <button class="px-3 py-1 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-100" (click)="refresh()">Refresh</button>
         <button class="px-3 py-1 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-100" (click)="logout()">Logout</button>
       </div>
@@ -226,6 +255,13 @@ export class TasksComponent implements OnInit {
     const r = this.auth.role();
     return r === 'Owner' || r === 'Admin';
   }
+
+  /** Admin/Owner can see Audit Logs */
+  canAudit() {
+    const r = this.auth.role();
+    return r === 'Owner' || r === 'Admin';
+  }
+
   canChooseOrg() { return this.canEdit(); }
 
   refresh() { this.store.refresh(); }
