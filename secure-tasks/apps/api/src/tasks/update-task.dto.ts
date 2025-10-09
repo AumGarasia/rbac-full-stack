@@ -1,11 +1,26 @@
-import { PartialType } from '@nestjs/mapped-types';
-import { CreateTaskDto } from './create-task.dto';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional } from 'class-validator';
+import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { TASK_STATUS, TASK_CATEGORY, TaskStatus, TaskCategory } from './create-task.dto';
 
-export class UpdateTaskDto extends PartialType(CreateTaskDto) {
-  @ApiPropertyOptional({ enum: ['todo', 'in-progress', 'done'] })
+export class UpdateTaskDto {
+  @ApiPropertyOptional()
   @IsOptional()
-  @IsIn(['todo', 'in-progress', 'done'])
-  status?: 'todo' | 'in-progress' | 'done';
+  @IsString()
+  @MaxLength(200)
+  title?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  description?: string | null;
+
+  @ApiPropertyOptional({ enum: TASK_STATUS })
+  @IsOptional()
+  @IsIn(TASK_STATUS as readonly string[])
+  status?: TaskStatus;
+
+  @ApiPropertyOptional({ enum: TASK_CATEGORY })
+  @IsOptional()
+  @IsIn(TASK_CATEGORY as readonly string[])
+  category?: TaskCategory;
 }
